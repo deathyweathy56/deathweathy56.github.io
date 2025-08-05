@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kittybin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+body {
+margin: 0;
+font-family: 'Courier New', Courier, monospace;
+background: url('https://i.pinimg.com/originals/8d/fd/c3/8dfdc3cb08ea0a39aa9cc343528345ac.gif') no-repeat center center fixed;
+background-size: cover;
+color: #f0f0f0;
+}
+
+#loader {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-color: #000;
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 9999;
+opacity: 1;
+animation: fadeOutLoader 2s forwards;
+}
+
+@keyframes fadeOutLoader {
+0% { opacity: 1; }
+100% { opacity: 0; visibility: hidden; }
+}
+
+header {
+background-color: rgba(0, 0, 0, 0.8);
+padding: 1rem;
+text-align: center;
+font-size: 2rem;
+font-weight: bold;
+letter-spacing: 1px;
+z-index: 100;
+position: relative;
+}
+
+.container {
+display: flex;
+min-height: 100vh;
+flex-direction: row;
+}
+
+.sidebar {
+width: 250px;
+background-color: rgba(0, 0, 0, 0.85);
+padding: 1rem;
+transition: width 0.3s ease;
+position: relative;
+}
+
+.sidebar.closed {
+width: 60px;
+}
+
+.sidebar .toggle-btn {
+position: absolute;
+top: 10px;
+right: -25px;
+background-color: #333;
+color: #fff;
+border: none;
+padding: 5px 10px;
+cursor: pointer;
+z-index: 1;
+}
+
+.sidebar ul {
+list-style-type: none;
+padding: 0;
+margin-top: 2rem;
+}
+
+.sidebar ul li {
+margin-bottom: 1rem;
+}
+
+.sidebar ul li a {
+color: #f0f0f0;
+text-decoration: none;
+font-size: 1rem;
+display: flex;
+align-items: center;
+padding: 0.5rem;
+border-radius: 4px;
+transition: background-color 0.3s ease;
+}
+
+.sidebar ul li a:hover {
+background-color: #ff69b4;
+color: #000;
+}
+
+.sidebar ul li a i {
+margin-right: 8px;
+}
+
+.main {
+flex: 1;
+padding: 2rem;
+background-color: rgba(0, 0, 0, 0.6);
+overflow-y: auto;
+}
+
+.btn {
+background-color: #ff69b4;
+color: #000;
+padding: 0.7rem 1.5rem;
+margin-right: 1rem;
+border: none;
+border-radius: 25px;
+cursor: pointer;
+text-decoration: none;
+display: inline-block;
+box-shadow: 0 0 15px rgba(255, 105, 180, 0.7);
+transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s ease;
+}
+
+.btn:hover {
+transform: translateY(-3px);
+box-shadow: 0 0 20px rgba(255, 105, 180, 1);
+}
+
+.btn:disabled {
+background-color: #dcdcdc;
+cursor: not-allowed;
+}
+
+.btn:active {
+transform: translateY(2px);
+}
+
+.homepage, .pastes, .upload, .login, .register, .credits {
+display: none;
+color: #f0f0f0;
+}
+
+.homepage.active,
+.pastes.active,
+.upload.active,
+.login.active,
+.register.active,
+.credits.active {
+display: block;
+}
+
+.paste {
+background-color: rgba(255, 255, 255, 0.1);
+margin-bottom: 1rem;
+padding: 1rem;
+border-radius: 8px;
+box-shadow: 0 0 10px rgba(255, 105, 180, 0.5);
+}
+
+.paste-title {
+font-weight: bold;
+font-size: 1.2rem;
+}
+
+.paste-meta {
+font-size: 0.9rem;
+color: #ccc;
+}
+
+.mirrors {
+margin-top: 2rem;
+}
+
+.mirrors a {
+display: block;
+color: #ff69b4;
+margin-bottom: 0.5rem;
+text-decoration: none;
+}
+
+.mirrors a:hover {
+text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+.container {
+flex-direction: column;
+}
+
+.sidebar {
+width: 100%;
+height: auto;
+position: static;
+}
+
+.sidebar ul li a {
+font-size: 0.9rem;
+padding: 1rem;
+}
+
+.header {
+font-size: 1.5rem;
+}
+
+.main {
+padding: 1rem;
+}
+
+.sidebar.closed {
+width: 100%;
+}
+}
+
+.main > div {
+opacity: 0;
+transform: translateY(20px);
+transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.main > div.active {
+opacity: 1;
+transform: translateY(0);
+}
+
+input, textarea {
+background-color: #000;
+color: #fff;
+border: 2px solid #ff69b4;
+border-radius: 4px;
+padding: 0.7rem;
+margin-bottom: 1rem;
+width: 100%;
+box-sizing: border-box;
+transition: box-shadow 0.3s ease;
+}
+
+input:focus, textarea:focus {
+box-shadow: 0 0 10px #ff69b4;
+outline: none;
+}
+
+.paste-container {
+margin-top: 2rem;
+}
+
+.paste-container .paste {
+margin-bottom: 2rem;
+}
+
+.settings-profile-container {
+position: fixed;
+top: 10px;
+right: 10px;
+display: flex;
+align-items: center;
+gap: 10px;
+z-index: 1000;
+}
+
+.settings-icon {
+font-size: 24px;
+cursor: pointer;
+color: #ff69b4;
+}
+
+.profile-btn-fixed {
+background-color: #ff69b4;
+color: #000;
+padding: 0.5rem 1rem;
+border-radius: 25px;
+border: none;
+cursor: pointer;
+box-shadow: 0 0 15px rgba(255, 105, 180, 0.7);
+transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.profile-btn-fixed:hover {
+transform: translateY(-3px);
+box-shadow: 0 0 20px rgba(255, 105, 180, 1);
+}
+
+.leaderboard {
+margin-top: 2rem;
+}
+
+.leaderboard h3 {
+color: #ff69b4;
+}
+
+.leaderboard ul {
+list-style: none;
+padding: 0;
+}
+
+.leaderboard ul li {
+background-color: rgba(255, 255, 255, 0.05);
+margin-bottom: 0.5rem;
+padding: 1rem;
+border-radius: 10px;
+}
+
+.upload-form input, .upload-form textarea {
+width: 100%;
+margin-bottom: 1rem;
+padding: 0.7rem;
+border-radius: 5px;
+border: none;
+background-color: #222;
+color: #fff;
+}
+
+.profile-customization {
+max-width: 600px;
+margin: 0 auto;
+background-color: rgba(255, 255, 255, 0.05);
+padding: 2rem;
+border-radius: 10px;
+box-shadow: 0 0 20px rgba(255, 105, 180, 0.5);
+text-align: center;
+}
+
+.profile-customization h2 {
+color: #ff69b4;
+margin-bottom: 1.5rem;
+}
+
+.profile-customization input[type="text"],
+.profile-customization input[type="file"],
+.profile-customization textarea {
+width: 100%;
+margin-bottom: 1rem;
+padding: 0.7rem;
+border-radius: 5px;
+border: none;
+background-color: #000000;
+color: #d4008e;
+}
+
+.profile-customization button {
+background-color: #ff69b4;
+color: #000;
+padding: 0.7rem 1.5rem;
+border: none;
+border-radius: 25px;
+cursor: pointer;
+box-shadow: 0 0 15px rgba(255, 105, 180, 0.7);
+transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.profile-customization button:hover {
+transform: translateY(-3px);
+box-shadow: 0 0 20px rgba(255, 105, 180, 1);
+}
+
+.profile-customization .back-btn {
+display: inline-block;
+margin-top: 1rem;
+cursor: pointer;
+color: #ff69b4;
+text-decoration: underline;
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+<img src="https://media.giphy.com/media/vFKqnCdLPNOKc/giphy.gif?cid=790b7611beqf5c8urmg6x9zd57awrfs0alct3ksy8ftuc2zu&ep=v1_gifs_search&rid=giphy.gif&ct=g" alt="Loading Cat Meme">
+</div>
+
+<header>Kittybin</header>
+
+<div class="settings-profile-container">
+<div class="settings-icon" onclick="alert('Settings page coming soon! ⚙️')">⚙️</div>
+<button class="profile-btn-fixed" onclick="showPage('profile')">Customize Profile</button>
+</div>
+
+<div class="container">
+
+<div class="sidebar" id="sidebar">
+<button class="toggle-btn" aria-label="Toggle Sidebar" onclick="toggleSidebar()">☰</button>
+<div class="ascii-art">
+menu
+</div>
+<ul>
+<li><a href="#" onclick="showPage('home')"><i class="fas fa-home"></i> Home</a></li>
+<li><a href="#" onclick="showPage('pastes')"><i class="fas fa-list"></i> Pastes</a></li>
+<li><a href="#" onclick="showPage('upload')"><i class="fas fa-upload"></i> Upload</a></li>
+<li><a href="#" onclick="showPage('credits')"><i class="fas fa-cogs"></i> Credits</a></li>
+<li><a href="#" onclick="showPage('login')"><i class="fas fa-sign-in-alt"></i> Login</a></li>
+<li><a href="#" onclick="showPage('register')"><i class="fas fa-user-plus"></i> Register</a></li>
+</ul>
+</div>
+
+<div class="main" id="main-content">
+<div class="homepage active" id="home-page">
+<h2>Welcome to Kittybin 🐾</h2>
+<p>Kittybin is a dark, anonymous paste-sharing website for cats and curious minds alike!</p>
+<p>Share your secrets, intel, or forbidden meows in a hidden space.</p>
+
+<div class="mirrors">
+<h3>Mirrors</h3>
+<a href="#">https://kittybin.lol</a>
+<a href="#">https://kittybin.org</a>
+<a href="#">https://kittybin.co</a>
+</div>
+<a href="https://t.me/kittyybin" target="_blank" class="btn">Join our Telegram!</a>
+<a href="https://discord.gg/kittyybin" target="_blank" class="btn">Join our Discord!</a>
+</div>
+<footer>
+<p>Made with 💖 by Kittybin Team</p>
+
+
+<p><a href="/privacy-policy" style="color: #ff69b4;">Privacy Policy</a> | <a href="/terms-of-service" style="color: #ff69b4;">Terms of Service</a></p>
+</footer>
+<br>
+<div class="pastes" id="pastes-page">
+<h2>Pastes</h2>
+<div class="leaderboard" id="leaderboard">
+<h3>Pastes</h3>
+<ul id="leaderboardList"></ul>
+</div>
+</div>
+
+<div class="upload" id="upload-page">
+<h2>Upload a Paste</h2>
+<form class="upload-form" onsubmit="submitPaste(event)">
+<input type="text" id="pasteTitle" placeholder="Title (optional)">
+<textarea id="pasteContent" rows="10" placeholder="Write your paste here..."></textarea>
+<div>
+<button type="button" class="btn" onclick="setAnonymous(true)">Anonymous Style</button>
+<button type="button" class="btn" onclick="setAnonymous(false)">Show Your Name</button>
+</div>
+<br>
+<button type="submit" class="btn">Submit Paste</button>
+</form>
+</div>
+
+<div class="credits" id="credits-page">
+<h2>Credits 🐾</h2>
+<p>Kittybin was created by Lor Lor, Plug, Death, StaticK, and NoSleep!</p>
+<p>Supporters: Kl, Tecca, Enact, Prod. Darkz, Reggie, and RootV1</p>
+</div>
+
+<div class="login" id="login-page">
+<h2>Login</h2>
+<form>
+<input type="text" placeholder="Username">
+<input type="password" placeholder="Password">
+<button type="submit" class="btn">Login</button>
+</form>
+</div>
+
+<div class="register" id="register-page">
+<h2>Register</h2>
+<form>
+<input type="text" placeholder="Username">
+<input type="password" placeholder="Password">
+<input type="password" placeholder="Confirm Password">
+<button type="submit" class="btn">Register</button>
+</form>
+</div>
+
+<div class="profile-page" id="profile-page">
+<div class="profile-customization">
+<h2>Customize Your Profile</h2>
+<input type="text" placeholder="Profile Name">
+<input type="file">
+<textarea rows="5" placeholder="Bio / Description"></textarea>
+<button class="btn">Save Changes</button>
+<div class="back-btn" onclick="showPage('home')">⬅️ Back to Home</div>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+let isAnonymous = true;
+let leaderboardData = [];
+
+const loader = document.getElementById('loader');
+window.addEventListener('load', () => {
+setTimeout(() => loader.classList.add('fade-out'), 2000);
+});
+
+function showPage(page) {
+const pages = ['home', 'pastes', 'upload', 'credits', 'login', 'register', 'profile'];
+pages.forEach(p => {
+const element = document.getElementById(p + '-page');
+if (element) element.classList.remove('active');
+});
+document.getElementById(page + '-page').classList.add('active');
+}
+
+function toggleSidebar() {
+const sidebar = document.getElementById('sidebar');
+sidebar.classList.toggle('closed');
+document.getElementById('sidebarToggle').style.left = sidebar.classList.contains('closed') ? '0' : '250px';
+}
+
+function toggleChat() {
+alert('Chat system coming soon! 💬');
+}
+
+function setAnonymous(choice) {
+isAnonymous = choice;
+alert(`You selected ${choice ? 'Anonymous' : 'Show Your Name'} style.`);
+}
+
+function submitPaste(e) {
+e.preventDefault();
+const title = document.getElementById('pasteTitle').value || 'Untitled';
+const content = document.getElementById('pasteContent').value;
+const name = isAnonymous ? 'Anonymous' : 'YourName';
+if (!content.trim()) {
+alert('Paste content cannot be empty!');
+return;
+}
+
+const paste = {
+title: title,
+content: content,
+author: name,
+views: 0,
+comments: 0
+};
+
+leaderboardData.unshift(paste);
+renderLeaderboard();
+alert('Paste submitted!');
+document.querySelector('.upload-form').reset();
+}
+
+function renderLeaderboard() {
+const list = document.getElementById('leaderboardList');
+list.innerHTML = '';
+leaderboardData.forEach((paste, index) => {
+const li = document.createElement('li');
+li.innerHTML = `<strong>#${index + 1}: ${paste.title}</strong><br>
+<em>By ${paste.author}</em><br>
+Views: ${paste.views} | Comments: ${paste.comments}`;
+list.appendChild(li);
+});
+}
+</script>
+
+</body>
